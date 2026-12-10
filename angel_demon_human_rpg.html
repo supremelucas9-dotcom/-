@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>천사와 악마와 인간</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; background: #151923; color: white; font-family: Arial, sans-serif; }
+h1, h2 { text-align: center; }
+.container { max-width: 850px; margin: auto; }
+.panel { background: #252d3d; border: 1px solid #46536b; border-radius: 14px; padding: 18px; margin: 14px 0; }
+button { background: #5278d8; color: white; border: 0; border-radius: 8px; padding: 11px 15px; margin: 5px; cursor: pointer; font-weight: bold; }
+button:hover { background: #7296f0; }
+.stats { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 10px; }
+.stat { background: #343f54; padding: 12px; border-radius: 8px; min-width: 110px; text-align: center; }
+.unit { display: inline-block; background: #343f54; padding: 12px; border-radius: 8px; margin: 5px; }
+#log { height: 170px; overflow-y: auto; background: #111722; padding: 12px; border-radius: 8px; line-height: 1.7; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>⚔️ 천사와 악마와 인간 ⚔️</h1>
+<p style="text-align:center">세 진영 중 하나를 선택하고 왕국을 발전시켜라!</p>
+
+<div id="choose" class="panel">
+  <h2>진영 선택</h2>
+  <button onclick="chooseTeam('human')">🛡️ 인간</button>
+  <button onclick="chooseTeam('demon')">🔥 악마</button>
+  <button onclick="chooseTeam('angel')">✨ 천사</button>
+  <p id="teamInfo">진영을 선택해 주세요.</p>
+</div>
+
+<div id="game" class="hidden">
+  <div class="panel">
+    <h2 id="teamName"></h2>
+    <div class="stats">
+      <div class="stat">💰 골드<br><b id="gold">0</b></div>
+      <div class="stat">🪵 목재<br><b id="wood">0</b></div>
+      <div class="stat">🏰 성 레벨<br><b id="castle">1</b></div>
+      <div class="stat">⚔️ 병사 수<br><b id="soldierCount">0</b></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>🏰 왕국 관리</h2>
+    <button onclick="gather()">자원 수집 (+골드 30, 목재 15)</button>
+    <button onclick="buildCastle()">성 업그레이드 (골드 100, 목재 80)</button>
+    <p id="castleInfo">성 레벨을 높이면 매 턴 자원 생산량이 증가합니다.</p>
+  </div>
+
+  <div class="panel">
+    <h2>🛒 병사 모집</h2>
+    <div id="shop"></div>
+  </div>
+
+  <div class="panel">
+    <h2>🪖 나의 병력</h2>
+    <div id="army">아직 병사가 없습니다.</div>
+  </div>
+
+  <div class="panel">
+    <h2>⚔️ 전투</h2>
+    <p>적군과 전투를 시작하세요. 승리하면 골드를 얻습니다.</p>
+    <button onclick="battle()">전투 시작!</button>
+    <button onclick="nextTurn()">다음 턴 (자원 생산)</button>
+    <div id="battleResult"></div>
+  </div>
+
+  <div class="panel">
+    <h2>📜 전투 기록</h2>
+    <div id="log">게임을 시작했습니다!</div>
+  </div>
+</div>
+</div>
+
+<script>
+let faction = "";
+let gold = 180;
+let wood = 120;
+let castle = 1;
+let army = [];
+let turn = 1;
+let busy = false;
+
+const factions = {
+  human: {
+    name: "🛡️ 인간 왕국",
+    description: "병사 가격이 저렴하고 병력을 빠르게 모을 수 있습니다.",
+    units: [
+      {name:"보병", cost:35, power:10},
+      {name:"궁수", cost:55, power:16},
+      {name:"기사", cost:100, power:27}
+    ]
+  },
+  demon: {
+    name: "🔥 악마 군단",
+    description: "병사들의 공격력이 강력하지만 가격이 비쌉니다.",
+    units: [
+      {name:"임프", cost:55, power:18},
+      {name:"악마 전사", cost:90, power:32},
+      {name:"마왕 기사", cost:140, power:48}
+    ]
+  },
+  angel: {
+    name: "✨ 천상 연합",
+    description: "전투 중 일정 확률로 강력한 부스트를 받습니다.",
+    units: [
+      {name:"수호병", cost:50, power:13},
+      {name:"천사 궁수", cost:80, power:23},
+      {name:"대천사", cost:125, power:36}
+    ]
+  }
+};
+
+function chooseTeam(type) {
+  faction = type;
+  document.getElementById("choose").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+  document.getElementById("teamName").textContent = factions[type].name;
+  addLog(factions[type].description);
+  makeShop();
+  update();
+}
+
+function makeShop() {
+  const shop = document.getElementById("shop");
+  shop.innerHTML = "";
+  factions[faction].units.forEach((unit, i) => {
+    const button = document.createElement("button");
+    button.textContent = `${unit.name} 모집 - ${unit.cost}골드`;
+    button.onclick = () => recruit(i);
+    shop.appendChild(button);
+  });
+}
+
+function recruit(index) {
+  const unit = factions[faction].units[index];
+  if (gold < unit.cost) {
+    addLog("골드가 부족합니다!");
+    return;
+  }
+  gold -= unit.cost;
+  army.push({...unit});
+  addLog(`${unit.name}을(를) 모집했습니다!`);
+  update();
+}
+
+function gather() {
+  gold += 30;
+  wood += 15;
+  addLog("자원을 수집했습니다!");
+  update();
+}
+
+function buildCastle() {
+  const goldCost = 100 * castle;
+  const woodCost = 80 * castle;
+  if (gold < goldCost || wood < woodCost) {
+    addLog("성 업그레이드에 필요한 자원이 부족합니다.");
+    return;
+  }
+  gold -= goldCost;
+  wood -= woodCost;
+  castle++;
+  addLog(`성을 레벨 ${castle}로 업그레이드했습니다!`);
+  update();
+}
+
+function nextTurn() {
+  turn++;
+  const income = castle * 20;
+  gold += income;
+  wood += castle * 10;
+  addLog(`${turn}턴 시작! 골드 ${income}, 목재 ${castle*10}을 얻었습니다.`);
+  update();
+}
+
+function battle() {
+  if (busy) return;
+  if (army.length === 0) {
+    addLog("먼저 병사를 모집하세요!");
+    return;
+  }
+
+  busy = true;
+  const enemyPower = 25 + turn * 12;
+  let myPower = army.reduce((sum, unit) => sum + unit.power, 0);
+  let boostText = "";
+
+  if (faction === "angel" && Math.random() < 0.4) {
+    myPower = Math.floor(myPower * 1.5);
+    boostText = " ✨ 천사의 축복! 전투력이 50% 증가했습니다!";
+  }
+
+  addLog(`전투 시작! 우리 전투력 ${myPower}, 적 전투력 ${enemyPower}.${boostText}`);
+
+  const result = document.getElementById("battleResult");
+
+  if (myPower >= enemyPower) {
+    const reward = 60 + turn * 10;
+    gold += reward;
+    result.textContent = `🏆 승리! 골드 ${reward} 획득!`;
+    addLog(`전투에서 승리했습니다! 골드 ${reward} 획득!`);
+    if (Math.random() < 0.25 && army.length > 0) {
+      army.pop();
+      addLog("전투 후 병력 일부가 부대를 떠났습니다.");
+    }
+  } else {
+    result.textContent = "패배했습니다. 병력을 더 모집해 보세요!";
+    addLog("전투에서 패배했습니다. 병력을 보강하세요.");
+  }
+
+  update();
+  busy = false;
+}
+
+function update() {
+  document.getElementById("gold").textContent = gold;
+  document.getElementById("wood").textContent = wood;
+  document.getElementById("castle").textContent = castle;
+  document.getElementById("soldierCount").textContent = army.length;
+  document.getElementById("castleInfo").textContent =
+    `다음 업그레이드 비용: 골드 ${100*castle}, 목재 ${80*castle}`;
+
+  const armyBox = document.getElementById("army");
+  if (army.length === 0) {
+    armyBox.textContent = "아직 병사가 없습니다.";
+  } else {
+    armyBox.innerHTML = "";
+    army.forEach(unit => {
+      const div = document.createElement("div");
+      div.className = "unit";
+      div.textContent = `${unit.name} | 공격력 ${unit.power}`;
+      armyBox.appendChild(div);
+    });
+  }
+}
+
+function addLog(message) {
+  const log = document.getElementById("log");
+  log.innerHTML += `<div>• ${message}</div>`;
+  log.scrollTop = log.scrollHeight;
+}
+</script>
+</body>
+</html>
