@@ -1,248 +1,54 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>천사와 악마와 인간</title>
+
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>세 왕국 전략 RPG</title>
 <style>
-* { box-sizing: border-box; }
-body { margin: 0; padding: 20px; background: #151923; color: white; font-family: Arial, sans-serif; }
-h1, h2 { text-align: center; }
-.container { max-width: 850px; margin: auto; }
-.panel { background: #252d3d; border: 1px solid #46536b; border-radius: 14px; padding: 18px; margin: 14px 0; }
-button { background: #5278d8; color: white; border: 0; border-radius: 8px; padding: 11px 15px; margin: 5px; cursor: pointer; font-weight: bold; }
-button:hover { background: #7296f0; }
-.stats { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 10px; }
-.stat { background: #343f54; padding: 12px; border-radius: 8px; min-width: 110px; text-align: center; }
-.unit { display: inline-block; background: #343f54; padding: 12px; border-radius: 8px; margin: 5px; }
-#log { height: 170px; overflow-y: auto; background: #111722; padding: 12px; border-radius: 8px; line-height: 1.7; }
-.hidden { display: none; }
-</style>
-</head>
-<body>
-<div class="container">
-<h1>⚔️ 천사와 악마와 인간 ⚔️</h1>
-<p style="text-align:center">세 진영 중 하나를 선택하고 왕국을 발전시켜라!</p>
-
-<div id="choose" class="panel">
-  <h2>진영 선택</h2>
-  <button onclick="chooseTeam('human')">🛡️ 인간</button>
-  <button onclick="chooseTeam('demon')">🔥 악마</button>
-  <button onclick="chooseTeam('angel')">✨ 천사</button>
-  <p id="teamInfo">진영을 선택해 주세요.</p>
-</div>
-
-<div id="game" class="hidden">
-  <div class="panel">
-    <h2 id="teamName"></h2>
-    <div class="stats">
-      <div class="stat">💰 골드<br><b id="gold">0</b></div>
-      <div class="stat">🪵 목재<br><b id="wood">0</b></div>
-      <div class="stat">🏰 성 레벨<br><b id="castle">1</b></div>
-      <div class="stat">⚔️ 병사 수<br><b id="soldierCount">0</b></div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h2>🏰 왕국 관리</h2>
-    <button onclick="gather()">자원 수집 (+골드 30, 목재 15)</button>
-    <button onclick="buildCastle()">성 업그레이드 (골드 100, 목재 80)</button>
-    <p id="castleInfo">성 레벨을 높이면 매 턴 자원 생산량이 증가합니다.</p>
-  </div>
-
-  <div class="panel">
-    <h2>🛒 병사 모집</h2>
-    <div id="shop"></div>
-  </div>
-
-  <div class="panel">
-    <h2>🪖 나의 병력</h2>
-    <div id="army">아직 병사가 없습니다.</div>
-  </div>
-
-  <div class="panel">
-    <h2>⚔️ 전투</h2>
-    <p>적군과 전투를 시작하세요. 승리하면 골드를 얻습니다.</p>
-    <button onclick="battle()">전투 시작!</button>
-    <button onclick="nextTurn()">다음 턴 (자원 생산)</button>
-    <div id="battleResult"></div>
-  </div>
-
-  <div class="panel">
-    <h2>📜 전투 기록</h2>
-    <div id="log">게임을 시작했습니다!</div>
-  </div>
-</div>
-</div>
-
+*{box-sizing:border-box}body{margin:0;background:#111827;color:#f8fafc;font-family:system-ui,sans-serif}#app{max-width:1200px;margin:auto;padding:16px}header,.resources,.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}.pill,.panel,.card,.stat{background:#1f2937;border:1px solid #40516b;border-radius:12px;padding:11px}.layout{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}.panel{min-width:0}.panel h2{font-size:18px;margin:4px 0 12px}canvas{width:100%;height:auto;border-radius:10px;background:#8dbb79}.tabs{justify-content:flex-start;margin:12px 0}.tabs button,button{background:#4263a5;color:white;border:0;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer}.tabs .active{background:#d49b2d;color:#211}.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.card p{font-size:12px;color:#c1ccda;min-height:34px}.card button{width:100%}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat small{display:block;color:#b8c4d6}.log{height:170px;overflow:auto;background:#101827;padding:9px;border-radius:9px;font-size:12px}.log div{padding:3px;border-bottom:1px solid #29384d}.modal{position:fixed;inset:0;background:#050914eF;display:grid;place-items:center;padding:16px}.modalbox{max-width:700px;background:#1f2937;border:1px solid #52647d;border-radius:16px;padding:20px}.factions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.faction{background:#2b3b53;border:2px solid transparent;border-radius:12px;padding:12px;text-align:center;cursor:pointer}.faction.selected{border-color:#f5c451}.faction p{font-size:12px;color:#c1ccda}#start{width:100%;margin-top:12px;background:#d49b2d;color:#211}.battle{display:none;margin-top:12px}.field{height:130px;background:linear-gradient(#9cc3db 0 50%,#799c61 50%);border-radius:9px;position:relative}.unit{position:absolute;bottom:12px;font-size:24px}.note{font-size:12px;color:#c1ccda}@media(max-width:760px){.layout{grid-template-columns:1fr}.factions{grid-template-columns:1fr}}
+</style></head><body><div id="app">
+<header><div><h1>⚔️ 세 왕국 전략 RPG</h1><div class="note">왕국을 키우고 병사를 모아 다른 세력과 맞서라!</div></div><div class="resources"><div class="pill">🪙 금 <b id="gold">180</b></div><div class="pill">🌾 식량 <b id="food">120</b></div><div class="pill">🪵 목재 <b id="wood">80</b></div></div></header>
+<div class="layout"><section class="panel"><h2 id="title">나의 왕국</h2><canvas id="map" width="800" height="500"></canvas><p class="note">왕국 지도: 성과 건물, 모집한 병사가 여기에 표시돼.</p>
+<div class="tabs"><button class="active" data-tab="build">🏗️ 건설</button><button data-tab="recruit">🛡️ 병사 모집</button><button data-tab="manage">📜 왕국 운영</button></div>
+<div id="build" class="cards">
+<div class="card"><b>🏹 훈련소</b><p>병사를 모집하려면 먼저 지어야 해.</p><button onclick="build('barracks')">건설 · 금 70 / 목재 35</button></div>
+<div class="card"><b>🌾 농장</b><p>하루마다 식량 생산량 증가.</p><button onclick="build('farm')">건설 · 금 55 / 목재 25</button></div>
+<div class="card"><b>⛏️ 금광</b><p>하루마다 금 생산량 증가.</p><button onclick="build('mine')">건설 · 금 75 / 목재 30</button></div>
+<div class="card"><b>🧱 성벽</b><p>왕국을 지키는 방어 시설.</p><button onclick="build('wall')">건설 · 금 45 / 목재 45</button></div></div>
+<div id="recruit" class="cards" style="display:none">
+<div class="card"><b>🛡️ 보병</b><p>기본 병사. 균형 잡힌 능력.</p><button onclick="recruit('infantry')">모집 · 기본 금 35 / 식량 15</button></div>
+<div class="card"><b>🏹 궁수</b><p>멀리서 공격하는 병사.</p><button onclick="recruit('archer')">모집 · 기본 금 50 / 식량 20</button></div>
+<div class="card"><b>🐎 기병</b><p>빠르고 강한 돌격 병사.</p><button onclick="recruit('cavalry')">모집 · 기본 금 75 / 식량 30</button></div>
+<div class="card"><b>병사 현황</b><p id="summary">아직 모집한 병사가 없어.</p><button onclick="armyInfo()">병사 확인</button></div></div>
+<div id="manage" class="cards" style="display:none">
+<div class="card"><b>🧺 자원 수집</b><p>주민들이 자원을 모아 와.</p><button onclick="collect()">자원 수집</button></div>
+<div class="card"><b>⏩ 하루 보내기</b><p>건물에서 자원이 생산돼.</p><button onclick="nextDay()">하루 보내기</button></div>
+<div class="card"><b>⚔️ 적 왕국 공격</b><p>병사들을 이끌고 전투해.</p><button onclick="startBattle()">전투 시작</button></div>
+<div class="card"><b>💾 저장</b><p>현재 왕국을 브라우저에 저장해.</p><button onclick="save()">게임 저장</button></div></div></section>
+<aside class="panel"><h2>📋 왕국 정보</h2><div class="stats"><div class="stat"><small>세력</small><b id="faction">-</b></div><div class="stat"><small>왕국 레벨</small><b id="level">1</b></div><div class="stat"><small>병사</small><b id="count">0명</b></div><div class="stat"><small>날짜</small><b id="day">1일</b></div></div><h2>🛡️ 병사 구성</h2><div class="card" id="army">아직 병사가 없어.</div><h2 style="margin-top:14px">📖 왕국 소식</h2><div class="log" id="log"></div><div class="battle" id="battle"><h2>⚔️ 전투 상황</h2><div class="field" id="field"></div><p id="battleText" class="note"></p><button onclick="battleTurn()" id="turnBtn">다음 전투 진행</button></div></aside></div></div>
+<div class="modal" id="modal"><div class="modalbox"><h1>세력 선택</h1><p class="note">인간, 악마, 천사 중 하나를 골라 왕국을 시작해!</p><div class="factions">
+<div class="faction selected" data-f="human" onclick="choose('human')"><div style="font-size:36px">🧑‍🌾</div><h2>인간</h2><p>병사 모집 비용이 저렴해.</p></div>
+<div class="faction" data-f="demon" onclick="choose('demon')"><div style="font-size:36px">😈</div><h2>악마</h2><p>병사 공격력이 강해.</p></div>
+<div class="faction" data-f="angel" onclick="choose('angel')"><div style="font-size:36px">😇</div><h2>천사</h2><p>전투 중 가끔 축복을 받아.</p></div></div><button id="start" onclick="start()">이 세력으로 왕국 시작</button></div></div>
 <script>
-let faction = "";
-let gold = 180;
-let wood = 120;
-let castle = 1;
-let army = [];
-let turn = 1;
-let busy = false;
-
-const factions = {
-  human: {
-    name: "🛡️ 인간 왕국",
-    description: "병사 가격이 저렴하고 병력을 빠르게 모을 수 있습니다.",
-    units: [
-      {name:"보병", cost:35, power:10},
-      {name:"궁수", cost:55, power:16},
-      {name:"기사", cost:100, power:27}
-    ]
-  },
-  demon: {
-    name: "🔥 악마 군단",
-    description: "병사들의 공격력이 강력하지만 가격이 비쌉니다.",
-    units: [
-      {name:"임프", cost:55, power:18},
-      {name:"악마 전사", cost:90, power:32},
-      {name:"마왕 기사", cost:140, power:48}
-    ]
-  },
-  angel: {
-    name: "✨ 천상 연합",
-    description: "전투 중 일정 확률로 강력한 부스트를 받습니다.",
-    units: [
-      {name:"수호병", cost:50, power:13},
-      {name:"천사 궁수", cost:80, power:23},
-      {name:"대천사", cost:125, power:36}
-    ]
-  }
-};
-
-function chooseTeam(type) {
-  faction = type;
-  document.getElementById("choose").classList.add("hidden");
-  document.getElementById("game").classList.remove("hidden");
-  document.getElementById("teamName").textContent = factions[type].name;
-  addLog(factions[type].description);
-  makeShop();
-  update();
-}
-
-function makeShop() {
-  const shop = document.getElementById("shop");
-  shop.innerHTML = "";
-  factions[faction].units.forEach((unit, i) => {
-    const button = document.createElement("button");
-    button.textContent = `${unit.name} 모집 - ${unit.cost}골드`;
-    button.onclick = () => recruit(i);
-    shop.appendChild(button);
-  });
-}
-
-function recruit(index) {
-  const unit = factions[faction].units[index];
-  if (gold < unit.cost) {
-    addLog("골드가 부족합니다!");
-    return;
-  }
-  gold -= unit.cost;
-  army.push({...unit});
-  addLog(`${unit.name}을(를) 모집했습니다!`);
-  update();
-}
-
-function gather() {
-  gold += 30;
-  wood += 15;
-  addLog("자원을 수집했습니다!");
-  update();
-}
-
-function buildCastle() {
-  const goldCost = 100 * castle;
-  const woodCost = 80 * castle;
-  if (gold < goldCost || wood < woodCost) {
-    addLog("성 업그레이드에 필요한 자원이 부족합니다.");
-    return;
-  }
-  gold -= goldCost;
-  wood -= woodCost;
-  castle++;
-  addLog(`성을 레벨 ${castle}로 업그레이드했습니다!`);
-  update();
-}
-
-function nextTurn() {
-  turn++;
-  const income = castle * 20;
-  gold += income;
-  wood += castle * 10;
-  addLog(`${turn}턴 시작! 골드 ${income}, 목재 ${castle*10}을 얻었습니다.`);
-  update();
-}
-
-function battle() {
-  if (busy) return;
-  if (army.length === 0) {
-    addLog("먼저 병사를 모집하세요!");
-    return;
-  }
-
-  busy = true;
-  const enemyPower = 25 + turn * 12;
-  let myPower = army.reduce((sum, unit) => sum + unit.power, 0);
-  let boostText = "";
-
-  if (faction === "angel" && Math.random() < 0.4) {
-    myPower = Math.floor(myPower * 1.5);
-    boostText = " ✨ 천사의 축복! 전투력이 50% 증가했습니다!";
-  }
-
-  addLog(`전투 시작! 우리 전투력 ${myPower}, 적 전투력 ${enemyPower}.${boostText}`);
-
-  const result = document.getElementById("battleResult");
-
-  if (myPower >= enemyPower) {
-    const reward = 60 + turn * 10;
-    gold += reward;
-    result.textContent = `🏆 승리! 골드 ${reward} 획득!`;
-    addLog(`전투에서 승리했습니다! 골드 ${reward} 획득!`);
-    if (Math.random() < 0.25 && army.length > 0) {
-      army.pop();
-      addLog("전투 후 병력 일부가 부대를 떠났습니다.");
-    }
-  } else {
-    result.textContent = "패배했습니다. 병력을 더 모집해 보세요!";
-    addLog("전투에서 패배했습니다. 병력을 보강하세요.");
-  }
-
-  update();
-  busy = false;
-}
-
-function update() {
-  document.getElementById("gold").textContent = gold;
-  document.getElementById("wood").textContent = wood;
-  document.getElementById("castle").textContent = castle;
-  document.getElementById("soldierCount").textContent = army.length;
-  document.getElementById("castleInfo").textContent =
-    `다음 업그레이드 비용: 골드 ${100*castle}, 목재 ${80*castle}`;
-
-  const armyBox = document.getElementById("army");
-  if (army.length === 0) {
-    armyBox.textContent = "아직 병사가 없습니다.";
-  } else {
-    armyBox.innerHTML = "";
-    army.forEach(unit => {
-      const div = document.createElement("div");
-      div.className = "unit";
-      div.textContent = `${unit.name} | 공격력 ${unit.power}`;
-      armyBox.appendChild(div);
-    });
-  }
-}
-
-function addLog(message) {
-  const log = document.getElementById("log");
-  log.innerHTML += `<div>• ${message}</div>`;
-  log.scrollTop = log.scrollHeight;
-}
-</script>
-</body>
-</html>
+const $=id=>document.getElementById(id),c=$('map').getContext('2d');
+let s={f:'human',gold:180,food:120,wood:80,day:1,level:1,t:{infantry:0,archer:0,cavalry:0},b:{barracks:0,farm:0,mine:0,wall:0},fight:null},pick='human';
+const F={human:{n:'인간',e:'🧑‍🌾',cost:.72,atk:1},demon:{n:'악마',e:'😈',cost:1,atk:1.55},angel:{n:'천사',e:'😇',cost:1,atk:1.08}};
+const T={infantry:{n:'보병',e:'🛡️',g:35,f:15,d:12,h:30},archer:{n:'궁수',e:'🏹',g:50,f:20,d:17,h:20},cavalry:{n:'기병',e:'🐎',g:75,f:30,d:24,h:45}};
+const B={barracks:{n:'훈련소',e:'🏹',g:70,w:35,x:160,y:225},farm:{n:'농장',e:'🌾',g:55,w:25,x:625,y:210},mine:{n:'금광',e:'⛏️',g:75,w:30,x:160,y:355},wall:{n:'성벽',e:'🧱',g:45,w:45,x:635,y:355}};
+function say(x){let d=document.createElement('div');d.textContent='• '+x;$('log').prepend(d)}
+function choose(f){pick=f;document.querySelectorAll('.faction').forEach(x=>x.classList.toggle('selected',x.dataset.f===f))}
+function start(){$('modal').style.display='none';s.f=pick;$('faction').textContent=F[pick].n;$('title').textContent='🏰 '+F[pick].n+' 왕국';say(F[pick].n+' 왕국이 세워졌어!');update()}
+function draw(){c.clearRect(0,0,800,500);c.fillStyle='#8dbb79';c.fillRect(0,0,800,500);c.fillStyle='#75a967';for(let i=0;i<18;i++){c.beginPath();c.arc((i*79+35)%800,(i*53+28)%500,18+i%3*6,0,7);c.fill()}c.fillStyle='#6ba8c9';c.beginPath();c.moveTo(0,420);c.quadraticCurveTo(300,340,450,430);c.quadraticCurveTo(650,470,800,390);c.lineTo(800,500);c.lineTo(0,500);c.fill();c.strokeStyle='#c9ad78';c.lineWidth=22;c.beginPath();c.moveTo(400,250);c.lineTo(400,445);c.moveTo(400,290);c.lineTo(170,290);c.moveTo(400,290);c.lineTo(650,290);c.stroke();c.fillStyle='#747d89';c.fillRect(325,150,150,115);c.fillStyle='#aeb8c4';c.fillRect(345,130,35,45);c.fillRect(420,130,35,45);c.fillRect(385,112,30,48);c.fillStyle='#4a5565';c.fillRect(382,215,36,50);c.fillStyle='#fff';c.font='bold 18px sans-serif';c.textAlign='center';c.fillText('나의 성',400,292);
+Object.keys(B).forEach(k=>{for(let i=0;i<s.b[k];i++){c.font='30px sans-serif';c.fillText(B[k].e,B[k].x+(i%3)*35,B[k].y+Math.floor(i/3)*38)}});let n=0;Object.keys(T).forEach(k=>{for(let i=0;i<s.t[k];i++){c.font='25px sans-serif';c.fillText(T[k].e,280+(n%8)*34,330+Math.floor(n/8)*42);n++}});c.fillStyle='#28384b';c.fillRect(10,10,170,35);c.fillStyle='white';c.textAlign='left';c.font='bold 15px sans-serif';c.fillText(F[s.f].e+' '+F[s.f].n+' 왕국',20,33)}
+function update(){['gold','food','wood'].forEach(k=>$(k).textContent=Math.floor(s[k]));$('level').textContent=s.level;$('day').textContent=s.day+'일';let n=Object.values(s.t).reduce((a,b)=>a+b,0);$('count').textContent=n+'명';let txt=`보병 ${s.t.infantry}명 · 궁수 ${s.t.archer}명 · 기병 ${s.t.cavalry}명`;$('army').textContent=txt;$('summary').textContent=txt;draw()}
+function spend(g,f,w){if(s.gold<g||s.food<f||s.wood<w){say('자원이 부족해. 먼저 자원을 모아 보자.');return false}s.gold-=g;s.food-=f;s.wood-=w;return true}
+function build(k){let b=B[k];if(!spend(b.g,0,b.w))return;s.b[k]++;s.level=1+Math.floor(Object.values(s.b).reduce((a,v)=>a+v,0)/3);say(b.n+' 건설 완료!');update()}
+function recruit(k){if(!s.b.barracks){say('먼저 훈련소를 건설해야 해.');return}let t=T[k],g=Math.ceil(t.g*F[s.f].cost);if(!spend(g,t.f,0))return;s.t[k]++;say(t.n+' 1명을 모집했어. 왕국 지도에 나타났어!');update()}
+function collect(){s.gold+=35;s.food+=25;s.wood+=18;say('금 35, 식량 25, 목재 18을 모았어.');update()}
+function nextDay(){s.day++;s.gold+=20+s.b.mine*18;s.food+=15+s.b.farm*22;s.wood+=10;say(s.day+'일째! 건물에서 자원이 생산됐어.');update()}
+function armyInfo(){say('병사 현황: '+$('army').textContent)}
+function save(){localStorage.setItem('threeKingdomSave',JSON.stringify(s));say('왕국을 저장했어.')}
+function startBattle(){let n=Object.values(s.t).reduce((a,b)=>a+b,0);if(!n){say('훈련소를 짓고 병사를 모집해야 전투할 수 있어.');return}s.fight={enemy:Math.max(3,Math.floor(n*1.15)+2),ehp:0,php:s.t.infantry*30+s.t.archer*20+s.t.cavalry*45};s.fight.ehp=s.fight.enemy*25;$('battle').style.display='block';$('turnBtn').disabled=false;$('battleText').textContent='적 병사 '+s.fight.enemy+'명이 나타났어!';renderBattle();say('적 왕국과 전투 시작!')}
+function renderBattle(){let el=$('field');el.innerHTML='';let a=Math.min(12,Object.values(s.t).reduce((x,y)=>x+y,0)),e=Math.min(12,s.fight.enemy);for(let i=0;i<a;i++){let z=document.createElement('span');z.className='unit';z.textContent='🛡️';z.style.left=(3+i*4)+'%';el.append(z)}for(let i=0;i<e;i++){let z=document.createElement('span');z.className='unit';z.textContent='👹';z.style.left=(55+i*3.5)+'%';el.append(z)}}
+function battleTurn(){if(!s.fight)return;let b=s.fight,atk=0;Object.keys(T).forEach(k=>atk+=s.t[k]*T[k].d);atk*=F[s.f].atk;let boost=s.f==='angel'&&Math.random()<.28;if(boost)atk*=1.7;b.ehp-=atk;let enemyAtk=Math.max(5,b.enemy*5);b.php-=enemyAtk;if(boost)say('천사의 축복! 공격력이 증가했어!');$('battleText').textContent=`우리 공격 ${Math.round(atk)} · 적 공격 ${enemyAtk} · 적 남은 체력 ${Math.max(0,Math.round(b.ehp))}`;if(b.ehp<=0){let r=45+b.enemy*8;s.gold+=r;s.food+=25;say('전투 승리! 금 '+r+'과 식량 25 획득!');s.fight=null;$('battleText').textContent='🏆 승리! 적 왕국을 물리쳤어.';$('turnBtn').disabled=true}else if(b.php<=0){say('전투에서 패배했어. 병력을 보충해 다시 도전하자.');s.fight=null;$('battleText').textContent='패배했어. 병력을 보충하자.';$('turnBtn').disabled=true}renderBattle();update()}
+document.querySelectorAll('.tabs button').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===btn));['build','recruit','manage'].forEach(id=>$(id).style.display=id===btn.dataset.tab?'grid':'none')});
+try{let old=JSON.parse(localStorage.getItem('threeKingdomSave'));if(old&&old.t&&old.b){s=old;$('modal').style.display='none';$('faction').textContent=F[s.f].n;$('title').textContent='🏰 '+F[s.f].n+' 왕국';say('저장된 왕국을 불러왔어.')}}catch(e){}update();
+</script></body></html>
